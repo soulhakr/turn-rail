@@ -1,0 +1,5 @@
+{
+  "name": "turn-rail",
+  "version": "0.2.0",
+  "description": "A strip of bars above the prompt, one per turn (yours taller, Claude's shorter): hover to magnify and preview a turn."
+}
