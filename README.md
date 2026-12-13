@@ -6,6 +6,10 @@ A Claude Code mod that outlines a conversation as a strip of bars above the prom
 - Hovering magnifies the bars near the pointer, like the macOS Dock, turns the one under it orange, and previews the start of that turn on the line below.
 - Long conversations squeeze the bars to half width before any turn is left out; past that, turns are sampled evenly and the idle line reads "N of M turns".
 
+## In the terminal
+
+The terminal draws whole character cells only, so there the rail switches to a coarser look: each bar is one cell wide with a one-cell gap, your turns are two rows tall and Claude's one, and a hovered bar of Claude's rises to two rows. Hover, the orange highlight and the preview line work the same way, in terminals that report mouse movement. The squeeze for long conversations is off there; past one bar per two cells, turns are sampled evenly.
+
 ## Install
 
 This repository is its own marketplace. In Claude Code 2.1.275 or later:
