@@ -14,7 +14,6 @@ Copy this folder into a mod development folder that your Claude Code session loa
 
 - Click to jump to a turn is wired up but does nothing yet: the desktop app refuses mod requests to scroll the transcript.
 - The rail reads the session's latest 400 messages, so the oldest turns of a very long session drop off its start.
-- Mods cannot change the mouse pointer, so the text cursor shows over the rail.
 
 ## Files
 
