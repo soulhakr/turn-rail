@@ -1,8 +1,9 @@
 import type { ClientModule, ClientPointerEvent } from 'claude-code'
 
 type Tick = { kind: 'you' | 'claude'; isActive: boolean; preview: string }
-// `step`: cells per bar, gap included; `total`: turns before any were left out.
-type RailProps = { ticks: Tick[]; step: number; total: number }
+// `step`: cells per bar, gap included; `whole`: the surface draws whole cells
+// only; `total`: turns before any were left out.
+type RailProps = { ticks: Tick[]; step: number; whole: boolean; total: number }
 // `x`: the pointer's column with the fraction of a cell kept, or null when away.
 type RailState = { x: number | null }
 
@@ -53,7 +54,10 @@ const Rail: ClientModule<RailProps, RailState> = (props, surface) => {
   const strip = (
     <Box flexDirection="row" height={ROWS}>
       {props.ticks.map((t, i) => {
-        const tall = Math.min(ROWS, heights[i]!)
+        // Whole cells: Claude's one row, yours two, and a lifted bar of Claude's two.
+        const tall = props.whole
+          ? Math.min(ROWS, Math.max(1, Math.round(heights[i]! * 1.4)))
+          : Math.min(ROWS, heights[i]!)
         const fill = i === hovered ? 'claude'
           : t.kind === 'you' ? SHADE.you
           : t.isActive ? SHADE.claudeActive : SHADE.claude

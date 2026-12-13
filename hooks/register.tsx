@@ -164,14 +164,17 @@ export const register: Register = on => {
     let active = list.length - 1
     list.forEach((t, i) => { if (t.isVisible) active = i })
 
-    // Bars squeeze from a full cell each down to MIN_STEP before any turn is
-    // left out; past that, turns are sampled evenly, the active one kept.
+    // The terminal draws whole cells only: a bar a cell wide with a cell of
+    // gap. Elsewhere bars squeeze from a full cell each down to MIN_STEP before
+    // any turn is left out. Past that, turns are sampled evenly, the active
+    // one kept.
+    const whole = e.surface === 'terminal'
     const width = Math.max(10, e.props.bodyColumns)
-    const shown = sample(list.length, Math.floor(width / MIN_STEP), active)
-    const step = Math.max(MIN_STEP, Math.min(1, width / shown.length))
+    const shown = sample(list.length, Math.floor(width / (whole ? 2 : MIN_STEP)), active)
+    const step = whole ? 2 : Math.max(MIN_STEP, Math.min(1, width / shown.length))
     shownKeys = shown.map(i => list[i]!.key)
     const ticks = shown.map(i => ({ kind: list[i]!.kind, isActive: i === active, preview: list[i]!.preview }))
 
-    return <Client key="rail" module="./rail.tsx" width={width} height={3} props={{ ticks, step, total: list.length }} />
+    return <Client key="rail" module="./rail.tsx" width={width} height={3} props={{ ticks, step, whole, total: list.length }} />
   })
 }
