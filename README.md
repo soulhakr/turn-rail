@@ -8,7 +8,13 @@ A Claude Code mod that outlines a conversation as a strip of bars above the prom
 
 ## Install
 
-Copy this folder into a mod development folder that your Claude Code session loads, then run `/reload-plugins`.
+This repository is its own marketplace. In Claude Code 2.1.275 or later:
+
+```
+/plugin install turn-rail --marketplace soulhakr/turn-rail
+```
+
+The repository is private, so the install uses your own git access to GitHub.
 
 ## Limits
 

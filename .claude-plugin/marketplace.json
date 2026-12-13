@@ -1,0 +1,13 @@
+{
+  "name": "turn-rail",
+  "owner": { "name": "soulhakr" },
+  "metadata": { "description": "turn-rail: a per-turn outline strip above the prompt" },
+  "plugins": [
+    {
+      "name": "turn-rail",
+      "source": "./",
+      "description": "A strip of bars above the prompt, one per turn (yours taller, Claude's shorter): hover to magnify and preview a turn.",
+      "repository": "https://github.com/soulhakr/turn-rail"
+    }
+  ]
+}
