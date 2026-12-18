@@ -1,5 +1,7 @@
 # turn-rail
 
+[![CI](https://github.com/soulhakr/turn-rail/actions/workflows/ci.yml/badge.svg)](https://github.com/soulhakr/turn-rail/actions/workflows/ci.yml)
+
 A Claude Code mod that outlines a conversation as a strip of bars above the prompt, one bar per turn.
 
 - Your turns are tall light bars; Claude's replies are short grey ones, brighter for the turn in view.
@@ -25,7 +27,28 @@ Licensed under MIT; see LICENSE.
 - Click to jump to a turn is wired up but does nothing yet: the desktop app refuses mod requests to scroll the transcript.
 - The rail reads the session's latest 400 messages, so the oldest turns of a very long session drop off its start.
 
+## Roadmap
+
+- **Click to jump to a turn.** The click is already caught and mapped to its turn; it waits on Claude Code letting mods scroll the transcript (requested from Anthropic). Once allowed, a click scrolls that turn to the top.
+- **Vertical orientation.** A column of bars down the side, like an outline. The desktop app clips mod content floating over the transcript, so this would likely live in a side pane and be offered as a setting beside the current band.
+- **Choosing the color scheme.** Plugin settings for the bar colors (yours, Claude's, the turn in view, the hover highlight), with a few presets and a default that follows the active theme.
+
+Ideas and votes are welcome as issues.
+
+## Development
+
+The tests in `tests/` run against Claude Code's own engine, on each surface (terminal, desktop, VS Code, mobile):
+
+```
+claude plugin test .
+claude plugin validate . --profile directory --strict
+```
+
+CI runs both on every push and pull request, against the `stable` and `latest` Claude Code releases, and again weekly. To release, bump `version` in `.claude-plugin/plugin.json`, push, then run the **Release** workflow from the Actions tab: it reruns the checks, tags `turn-rail--v<version>` and publishes a GitHub release.
+
 ## Files
 
 - `hooks/register.tsx`: collects turns from the transcript and session history and draws the rail in the band above the prompt.
 - `hooks/rail.tsx`: the rail itself, a Client module that handles the pointer, magnification and preview.
+- `tests/rail.test.tsx`: tests for seeding, hover, squeezing and sampling.
+- `.github/workflows/`: CI and the release workflow.

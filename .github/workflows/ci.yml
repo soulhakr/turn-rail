@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Weekly, so a Claude Code release that breaks the mod shows up even when
+  # nothing here changed.
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (claude ${{ matrix.channel }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # `stable` is what most people run; `latest` warns of what is coming.
+        channel: [stable, latest]
+    env:
+      DISABLE_AUTOUPDATER: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Claude Code (${{ matrix.channel }})
+        run: npm install -g @anthropic-ai/claude-code@${{ matrix.channel }}
+
+      - name: Claude Code version
+        run: claude --version
+
+      # Reads the manifest and modules as the engine will, type-checks them and
+      # the tests, and applies the checks the plugin directory runs on a submission.
+      - name: Validate plugin (directory profile, strict)
+        run: claude plugin validate . --profile directory --strict
+
+      - name: Validate marketplace
+        run: claude plugin validate .claude-plugin/marketplace.json --strict
+
+      # Every tests/*.test.tsx, against the engine itself, on each surface.
+      - name: Run mod tests
+        run: claude plugin test .
+
+      # plugin.json and the marketplace entry must agree on what a release is.
+      - name: Check release metadata
+        run: claude plugin tag --dry-run --force .
