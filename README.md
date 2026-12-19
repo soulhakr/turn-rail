@@ -14,6 +14,8 @@ A Claude Code mod that outlines a conversation as a strip of bars above the prom
 
 ## In the terminal
 
+![The rail in a terminal: six whole-cell bars under a short session, with the idle line](assets/terminal.png)
+
 The terminal draws whole character cells only, so there the rail switches to a coarser look: each bar is one cell wide with a one-cell gap, your turns are two rows tall and Claude's one, and a hovered bar of Claude's rises to two rows. Hover, the orange highlight and the preview line work the same way, in terminals that report mouse movement. The squeeze for long conversations is off there; past one bar per two cells, turns are sampled evenly.
 
 ## Install
