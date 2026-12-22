@@ -81,8 +81,8 @@ const Rail: ClientModule<RailProps, RailState> = (props, surface) => {
         </Text>
       ) : (
         <Text dimColor wrap="truncate-end">{props.ticks.length < props.total
-          ? `${props.ticks.length} of ${props.total} turns · hover to preview`
-          : `${props.total} turns · hover to preview`}</Text>
+          ? `${props.ticks.length} of ${props.total} turns · hover to preview, click to reuse`
+          : `${props.total} turns · hover to preview, click to reuse`}</Text>
       )}
     </Box>
   )

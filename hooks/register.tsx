@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 type Kind = 'you' | 'claude'
 // One entry per turn, in transcript order. `requestId` is set once the
 // transcript has drawn the turn's row; `isVisible` while that row is on screen.
-type Turn = { key: string; requestId: string; kind: Kind; preview: string; isVisible: boolean }
+type Turn = { key: string; requestId: string; kind: Kind; preview: string; text: string; isVisible: boolean }
 
 // The narrowest a bar's cell may get, gap included, before turns are sampled.
 const MIN_STEP = 0.5
@@ -25,6 +25,13 @@ const hash = (s: string): string => {
 // What a turn is known by: its opening words with tagged blocks and whitespace
 // folded, so a row the screen drew and the same message read from history agree.
 const norm = (s: string): string => s.replace(TAGGED, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
+
+// A message whole, tagged blocks dropped, line breaks kept: what a click puts in the prompt.
+const full = (s: string): string => s.replace(TAGGED, '').replace(/\n{3,}/g, '\n\n').trim()
+
+// Your turn goes in as typed; Claude's goes in quoted, with a blank line after so you can write below it.
+const insertion = (t: Turn): string =>
+  t.kind === 'you' ? t.text : t.text.split('\n').map(l => (l === '' ? '>' : `> ${l}`)).join('\n') + '\n\n'
 
 // The start of a message as one plain line, for the hover preview.
 const preview = (s: string): string => {
@@ -69,7 +76,8 @@ function record($: EngineInterface, turn: Turn): void {
     known &&
     known.isVisible === turn.isVisible &&
     known.requestId === turn.requestId &&
-    known.preview === turn.preview
+    known.preview === turn.preview &&
+    known.text === turn.text
   ) return
   turns.set(turn.key, turn)
   queueRedraw($)
@@ -90,7 +98,7 @@ async function seed($: EngineInterface): Promise<void> {
     if (text === '') continue
     const kind: Kind = isPrompt ? 'you' : 'claude'
     const key = `${kind}-${hash(text)}`
-    next.set(key, turns.get(key) ?? { key, requestId: '', kind, preview: preview(m.text), isVisible: false })
+    next.set(key, turns.get(key) ?? { key, requestId: '', kind, preview: preview(m.text), text: full(m.text), isVisible: false })
     awaitingReply = isPrompt
   }
   // Rows the screen drew that the history read missed go at the end.
@@ -124,7 +132,7 @@ export const register: Register = on => {
     const row = await next(e)
     if (!PERSON.has(e.props.origin.kind) || e.props.from || e.props.task) return row
     const key = `you-${hash(norm(e.props.text))}`
-    record($, { key, requestId: e.requestId, kind: 'you', preview: preview(e.props.text), isVisible: e.props.onScreen != null })
+    record($, { key, requestId: e.requestId, kind: 'you', preview: preview(e.props.text), text: full(e.props.text), isVisible: e.props.onScreen != null })
     const { Box } = $.ui.resolve(e)
     return <Box key={key} flexDirection="column">{row}</Box>
   })
@@ -134,17 +142,28 @@ export const register: Register = on => {
     // One tick per reply: its opening block marks where the reply starts.
     if (!e.props.isFirstOfReply || e.props.isSummary) return row
     const key = `claude-${hash(norm(e.props.text))}`
-    record($, { key, requestId: e.requestId, kind: 'claude', preview: preview(e.props.text), isVisible: e.props.onScreen != null })
+    record($, { key, requestId: e.requestId, kind: 'claude', preview: preview(e.props.text), text: full(e.props.text), isVisible: e.props.onScreen != null })
     const { Box } = $.ui.resolve(e)
     return <Box key={key} flexDirection="column">{row}</Box>
   })
 
-  // Click to jump. The desktop app does not yet let mods scroll the
-  // transcript, so a refusal is ignored; this starts working once it does.
+  // Click a bar to put its turn in the prompt: yours as typed, Claude's quoted.
+  // The desktop app does not let mods scroll the transcript, so this is what a click does.
+  // A draft already there is kept: the turn is added on a new line.
   on('ui.message', async ($, e, next) => {
     const data = e.data as { press?: number } | null
     const turn = typeof data?.press === 'number' ? turns.get(shownKeys[data.press] ?? '') : undefined
-    if (turn?.requestId) await $.ui.scroll({ to: { requestId: turn.requestId }, block: 'start' })
+    if (turn && turn.text !== '') {
+      let filled = false
+      try {
+        const draft = (await $.prompt.read()).text
+        const text = insertion(turn)
+        filled = (await $.prompt.fill({ text: draft.trim() === '' ? text : `\n${text}`, mode: 'append' })).isFilled
+      } catch {
+        // A failed fill is a refused one.
+      }
+      if (!filled) $.ui.toast("turn-rail: the prompt box is busy, try again")
+    }
     return next(e)
   })
 

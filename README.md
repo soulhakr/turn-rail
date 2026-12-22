@@ -10,6 +10,7 @@ A Claude Code mod that outlines a conversation as a strip of bars above the prom
 
 - Your turns are tall light bars; Claude's replies are short grey ones, brighter for the turn in view.
 - Hovering magnifies the bars near the pointer, like the macOS Dock, turns the one under it orange, and previews the start of that turn on the line below.
+- Clicking a bar puts that turn in the prompt: yours as typed, Claude's quoted. A draft already there is kept, and the turn is added on a new line. If the prompt box is busy, a toast says so.
 - Long conversations squeeze the bars to half width before any turn is left out; past that, turns are sampled evenly and the idle line reads "N of M turns".
 
 ## In the terminal
@@ -30,12 +31,12 @@ Licensed under MIT; see LICENSE.
 
 ## Limits
 
-- Click to jump to a turn is wired up but does nothing yet: the desktop app refuses mod requests to scroll the transcript.
+- Clicking a bar does not scroll to the turn: the desktop app refuses mod requests to scroll the transcript. A click puts the turn in the prompt instead.
 - The rail reads the session's latest 400 messages, so the oldest turns of a very long session drop off its start.
 
 ## Roadmap
 
-- **Click to jump to a turn.** The click is already caught and mapped to its turn; it waits on Claude Code letting mods scroll the transcript (requested from Anthropic). Once allowed, a click scrolls that turn to the top.
+- **Click to jump to a turn.** Waits on Claude Code letting mods scroll the transcript (requested from Anthropic). Once allowed, a click could scroll that turn to the top.
 - **Vertical orientation.** A column of bars down the side, like an outline. The desktop app clips mod content floating over the transcript, so this would likely live in a side pane and be offered as a setting beside the current band.
 - **Choosing the color scheme.** Plugin settings for the bar colors (yours, Claude's, the turn in view, the hover highlight), with a few presets and a default that follows the active theme.
 

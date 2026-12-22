@@ -43,7 +43,7 @@ describe('seeding from history', () => {
     for (const surface of SURFACES) {
       const ui = await $.ui.mount({ plugin: PLUGIN, surface, ...band() })
       const label = await ui.find({ type: 'Text', text: /hover to preview/, in: 'rail' })
-      expect(label?.text).toBe('6 turns · hover to preview')
+      expect(label?.text).toBe('6 turns · hover to preview, click to reuse')
       await ui.unmount()
     }
   })
@@ -51,14 +51,14 @@ describe('seeding from history', () => {
   test('tool results and replies with no prompt before them add no bar', async ($, on) => {
     await start($, on, [claude('stray greeting'), you('first'), claude('reply one'), toolResult(), claude('more of reply one'), you('second'), claude('reply two')])
     const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
-    expect((await ui.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('4 turns · hover to preview')
+    expect((await ui.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('4 turns · hover to preview, click to reuse')
     await ui.unmount()
   })
 
   test('tagged blocks are left out of a turn, and a turn of only tags is dropped', async ($, on) => {
     await start($, on, [you('<system-reminder>noise</system-reminder>'), you('real one'), claude('r1'), you('real two'), claude('r2')])
     const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
-    expect((await ui.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('4 turns · hover to preview')
+    expect((await ui.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('4 turns · hover to preview, click to reuse')
     await ui.unmount()
   })
 })
@@ -125,24 +125,93 @@ describe('hover', () => {
   })
 })
 
+// A prompt box the test controls: `draft` is what is typed, `fills` what the rail put in.
+function box(on: On, draft = '', isFilled = true) {
+  const fills: { text: string; mode?: string }[] = []
+  on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }))
+  on('prompt.fill', (_, e) => {
+    fills.push({ text: e.text, mode: e.mode })
+    return { isFilled } as never
+  })
+  return fills
+}
+const toasts = (on: On) => {
+  const seen: string[] = []
+  on('ui.toast', (_, e) => { seen.push(JSON.stringify(e)); return { value: undefined } as never })
+  return seen
+}
+
+describe('click', () => {
+  test('a click on your bar puts your turn in the prompt as typed', async ($, on) => {
+    const fills = box(on)
+    await start($, on, chat(3))
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
+    await ui.resize({ columns: 80, rows: 3 })
+    await ui.pointer({ type: 'up', button: 'left', x: 0, y: 0 })
+    expect(fills).toEqual([{ text: 'question number 1', mode: 'append' }])
+    await ui.unmount()
+  })
+
+  test("a click on Claude's bar quotes the turn", async ($, on) => {
+    const fills = box(on)
+    await start($, on, [you('q1'), claude('line one\n\nline two'), you('q2'), claude('r2')])
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
+    await ui.resize({ columns: 80, rows: 3 })
+    await ui.pointer({ type: 'up', button: 'left', x: 1, y: 0 })
+    expect(fills).toEqual([{ text: '> line one\n>\n> line two\n\n', mode: 'append' }])
+    await ui.unmount()
+  })
+
+  test('a draft already typed is kept: the turn goes on a new line', async ($, on) => {
+    const fills = box(on, 'half a thought')
+    await start($, on, chat(3))
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
+    await ui.resize({ columns: 80, rows: 3 })
+    await ui.pointer({ type: 'up', button: 'left', x: 0, y: 0 })
+    expect(fills).toEqual([{ text: '\nquestion number 1', mode: 'append' }])
+    await ui.unmount()
+  })
+
+  test('tagged blocks stay out of what is inserted', async ($, on) => {
+    const fills = box(on)
+    await start($, on, [you('real one <system-reminder>noise</system-reminder>'), claude('r1'), you('real two'), claude('r2')])
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
+    await ui.resize({ columns: 80, rows: 3 })
+    await ui.pointer({ type: 'up', button: 'left', x: 0, y: 0 })
+    expect(fills[0]?.text).toBe('real one')
+    await ui.unmount()
+  })
+
+  test('a refused fill shows a toast', async ($, on) => {
+    box(on, '', false)
+    const seen = toasts(on)
+    await start($, on, chat(3))
+    const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band() })
+    await ui.resize({ columns: 80, rows: 3 })
+    await ui.pointer({ type: 'up', button: 'left', x: 0, y: 0 })
+    expect(seen.some(t => /prompt box is busy/.test(t))).toBe(true)
+    await ui.unmount()
+  })
+})
+
 describe('long chats', () => {
   test('on the desktop, bars squeeze before any turn is left out', async ($, on) => {
     // 40 columns at a minimum step of 0.5 hold 80 bars.
     await start($, on, chat(40))
     const ui = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band(40) })
-    expect((await ui.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('80 turns · hover to preview')
+    expect((await ui.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('80 turns · hover to preview, click to reuse')
     await ui.unmount()
   })
 
   test('past what fits, turns are sampled and the label says how many show', async ($, on) => {
     await start($, on, chat(60))
     const desktop = await $.ui.mount({ plugin: PLUGIN, surface: 'desktop', ...band(40) })
-    expect((await desktop.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('80 of 120 turns · hover to preview')
+    expect((await desktop.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('80 of 120 turns · hover to preview, click to reuse')
     await desktop.unmount()
 
     // The terminal draws whole cells, 2 per bar: 40 columns hold 20.
     const terminal = await $.ui.mount({ plugin: PLUGIN, surface: 'terminal', ...band(40) })
-    expect((await terminal.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('20 of 120 turns · hover to preview')
+    expect((await terminal.find({ type: 'Text', text: /turns/, in: 'rail' }))?.text).toBe('20 of 120 turns · hover to preview, click to reuse')
     await terminal.unmount()
   })
 })
